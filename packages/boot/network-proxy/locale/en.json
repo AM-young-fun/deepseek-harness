@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Network proxy",
+    "description": "Applies the outbound routing mode selected in Settings, including the operating system proxy and a TUN hint."
+  }
+}

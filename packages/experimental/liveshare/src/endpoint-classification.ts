@@ -128,6 +128,8 @@ export const VIEWER_ENDPOINT_CLASSES = {
   'settings/openSettingsDocument': 'owner-only', // owner settings
   'settings/replace': 'owner-only', // owner settings
   'settings/update': 'owner-only', // owner settings
+  'networkProxy/refresh': 'owner-only', // owner network settings
+  'networkProxy/status': 'owner-only', // owner network settings
   'terminal/attach': 'owner-only', // owner terminals
   'terminal/close': 'owner-only', // owner terminals
   'terminal/create': 'owner-only', // owner terminals

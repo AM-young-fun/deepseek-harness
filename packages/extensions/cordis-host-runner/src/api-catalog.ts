@@ -3581,6 +3581,25 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'networkProxy',
+    summary: 'Outbound routing service and Remote namespace for the Network settings page.',
+    description: 'Outbound routing service and Remote namespace for the Network settings page.',
+    methods: [
+      {
+        signature: '@Remote status(): NetworkStatus',
+        description: 'Current routing state for the Network page, without running a detection.',
+        parameters: [],
+        returns: 'the effective policy, detected surroundings, and issues.',
+      },
+      {
+        signature: '@Remote async refresh(): Promise<NetworkStatus>',
+        description: 'Re-read the operating system and apply a policy change when the answer differs.',
+        parameters: [],
+        returns: 'the status after detection and any install complete.',
+      },
+    ],
+  },
+  {
     key: 'officeKit',
     summary: 'A provider lifetime owns all converters, Poppler processes, queued calls, and temporary files.',
     description: 'A provider lifetime owns all converters, Poppler processes, queued calls, and temporary files.',
@@ -7350,6 +7369,14 @@ export const EVENT_API: readonly EventApiEntry[] = [
     summary: 'A managed server\'s connection status or authorization view changed; read `list()` for the current authorization view.',
     description: 'A managed server\'s connection status or authorization view changed; read `list()` for the current authorization view. Emitted while the manager is live and either the entry is configured or registered, or a runtime record remains. Removed entries may emit cleanup failures; `watch` and `list()` report removals. Lifecycle operations do not wait for listeners. Synchronous throws and returned promise rejections are logged without skipping other listeners.',
     parameters: [{ name: 'name', description: 'the configured `servers` key or registered name.' }, { name: 'status', description: 'the status now current for that server.' }],
+  },
+  {
+    name: 'network-proxy/changed',
+    mode: 'emit',
+    signature: '\'network-proxy/changed\'(): void',
+    summary: 'The effective outbound routing policy or the detected surroundings changed.',
+    description: 'The effective outbound routing policy or the detected surroundings changed. Clients re-read the Network status; the payload is absent.',
+    parameters: [],
   },
   {
     name: 'permission-presets/catalog-changed',
@@ -11138,6 +11165,38 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'NativePrepare',
     declaration: 'export type NativePrepare = Pick<z.infer<typeof Prepare>, \'pointer\'>;',
+  },
+  {
+    name: 'NetworkEnvironmentView',
+    declaration: 'export interface NetworkEnvironmentView {\n    readonly detected: boolean;\n    readonly httpProxy?: string;\n    readonly httpsProxy?: string;\n}',
+  },
+  {
+    name: 'NetworkIssue',
+    declaration: 'export type NetworkIssue = \'system-pac-unsupported\' | \'system-socks-unsupported\' | \'manual-proxy-invalid\' | \'environment-proxy-rejected\' | \'system-proxy-rejected\';',
+  },
+  {
+    name: 'NetworkMode',
+    declaration: 'export type NetworkMode = \'auto\' | \'system\' | \'environment\' | \'manual\' | \'direct\';',
+  },
+  {
+    name: 'NetworkProxySource',
+    declaration: 'export type NetworkProxySource = \'env\' | \'system\' | \'manual\' | \'direct\' | \'none\';',
+  },
+  {
+    name: 'NetworkProxyView',
+    declaration: 'export interface NetworkProxyView {\n    readonly httpProxy?: string;\n    readonly httpsProxy?: string;\n    readonly noProxy: string;\n}',
+  },
+  {
+    name: 'NetworkStatus',
+    declaration: 'export interface NetworkStatus {\n    readonly mode: NetworkMode;\n    readonly checking: boolean;\n    readonly effective: NetworkProxyView & {\n        readonly source: NetworkProxySource;\n    };\n    readonly system: NetworkSystemProxyView;\n    readonly environment: NetworkEnvironmentView;\n    readonly tun: NetworkTunView;\n    readonly issues: readonly NetworkIssue[];\n}',
+  },
+  {
+    name: 'NetworkSystemProxyView',
+    declaration: 'export interface NetworkSystemProxyView extends NetworkProxyView {\n    readonly supported: boolean;\n    readonly detected: boolean;\n    readonly unsupported: readonly (\'pac\' | \'socks\')[];\n}',
+  },
+  {
+    name: 'NetworkTunView',
+    declaration: 'export interface NetworkTunView {\n    readonly supported: boolean;\n    readonly detected: boolean;\n    readonly interface?: string;\n}',
   },
   {
     name: 'NormalRetryPolicyConfig',

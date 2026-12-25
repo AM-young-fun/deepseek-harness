@@ -3,8 +3,11 @@ import type { EnvLookup } from '../src/policy.ts'
 import {
   bypassesProxy,
   isLoopbackHost,
+  mergeNoProxy,
   proxyForUrl,
+  redactProxyUrl,
   resolveProxyPolicy,
+  resolveProxySetting,
   DIRECT_POLICY,
 } from '../src/policy.ts'
 
@@ -238,5 +241,63 @@ describe('proxyForUrl', () => {
 
   it('returns nothing under a direct policy', () => {
     expect(proxyForUrl(DIRECT_POLICY, new URL('https://example.com/'))).toBeUndefined()
+  })
+})
+
+describe('resolveProxySetting', () => {
+  it('uses one configured proxy for both schemes when HTTPS is absent', () => {
+    const { policy, diagnostics } = resolveProxySetting({
+      httpProxy: PROXY, noProxy: 'internal.example', origin: 'system proxy', source: 'system',
+    })
+    expect(diagnostics).toEqual([])
+    expect(policy).toEqual({
+      httpProxy: PROXY,
+      httpsProxy: PROXY,
+      noProxy: 'internal.example,localhost,127.0.0.1,::1,[::1]',
+      source: 'system',
+    })
+  })
+
+  it('keeps a rejected value for one scheme direct without borrowing another', () => {
+    const { policy, diagnostics } = resolveProxySetting({
+      httpProxy: PROXY, httpsProxy: 'socks5://127.0.0.1:1080', origin: 'system proxy', source: 'system',
+    })
+    expect(diagnostics).toHaveLength(1)
+    expect(diagnostics[0]).toMatchObject({ kind: 'socks', origin: 'system proxy' })
+    expect(policy).toEqual({
+      httpProxy: PROXY,
+      noProxy: 'localhost,127.0.0.1,::1,[::1]',
+      source: 'system',
+    })
+  })
+
+  it('keeps an explicit source when it carries no usable URL', () => {
+    const { policy } = resolveProxySetting({ origin: 'proxyUrl', source: 'manual' })
+    expect(policy).toEqual({ noProxy: 'localhost,127.0.0.1,::1,[::1]', source: 'manual' })
+  })
+})
+
+describe('mergeNoProxy', () => {
+  it('keeps first-seen order, drops duplicates, and appends loopback', () => {
+    expect(mergeNoProxy('example.com, Internal.Example', ' internal.example ,localhost')).toBe(
+      'example.com,Internal.Example,localhost,127.0.0.1,::1,[::1]',
+    )
+  })
+
+  it('returns * unchanged once any list bypasses everything', () => {
+    expect(mergeNoProxy('example.com', '*')).toBe('*')
+  })
+})
+
+describe('redactProxyUrl', () => {
+  it('replaces user information in a proxy URL', () => {
+    const redacted = redactProxyUrl('http://alice:s3cret@proxy.example:8080/')
+    expect(redacted).not.toContain('alice')
+    expect(redacted).not.toContain('s3cret')
+    expect(redacted).toContain('proxy.example:8080')
+  })
+
+  it('returns a credential-free URL unchanged', () => {
+    expect(redactProxyUrl(PROXY)).toBe(PROXY)
   })
 })

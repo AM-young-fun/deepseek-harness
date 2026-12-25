@@ -2,7 +2,23 @@
 
 English | [中文](network-proxy.zh.md)
 
-DSH routes its outbound requests — model calls, web search, page fetches, and MCP servers over HTTP — through the proxy named by the standard proxy environment variables. It reads them at launch; nothing else needs configuring. A few paths stay direct by design or by runtime limit, listed under "What stays direct" below.
+DSH routes its outbound requests — model calls, web search, page fetches, and MCP servers over HTTP — through the policy selected in **Settings → Network**, or through the standard proxy environment variables it reads at launch. A few paths stay direct by design or by runtime limit, listed under "What stays direct" below.
+
+## Choose in Settings
+
+Open **Settings → Network** to see the effective route and choose one of five modes:
+
+| Mode | What it uses |
+|---|---|
+| Automatic | The launch environment when it sets a proxy, otherwise the operating system's proxy |
+| System proxy | The operating system's proxy settings only |
+| Launch environment | Only the proxy variables resolved at launch |
+| Manual | The proxy URL entered on the page, for HTTP and HTTPS |
+| Direct | No proxy; the process and its children stop inheriting proxy variables |
+
+The page also lists the detected system proxy, the launch environment, and whether a TUN interface carries the default route. **Check now** detects again, and a configuration change applies without a restart. **TUN mode needs no proxy URL**: it routes traffic below the application, so selecting Automatic or Direct is enough. The page explains conditions such as a SOCKS-only system proxy or a manual URL that is not a valid `http://` or `https://` URL.
+
+The launch environment still wins in Automatic mode, so a value exported before launch or written to `$DSH_HOME/.env` keeps its place. Select **System proxy**, **Manual**, or **Direct** to override it.
 
 ## Export the variables
 
@@ -21,13 +37,13 @@ This is the most common surprise, and it is not specific to DSH. There is no sin
 
 | Mechanism | Who follows it |
 |---|---|
-| The operating system's proxy settings | Safari, most native macOS apps, Chrome and Edge |
-| The `HTTP_PROXY` / `HTTPS_PROXY` environment variables | `curl`, `git`, `npm`, `pip`, and DSH |
+| The operating system's proxy settings | Safari, most native macOS apps, Chrome and Edge, and DSH in Automatic or System proxy mode |
+| The `HTTP_PROXY` / `HTTPS_PROXY` environment variables | `curl`, `git`, `npm`, `pip`, and DSH in Launch environment mode |
 | TUN mode (a virtual network interface) | Everything, transparently |
 
 The "system proxy" switch in a proxy application such as Clash writes only the first one. Browsers pick it up; command-line tools never see it. That is why exporting the variables is a separate step, and why turning on TUN mode makes both work without any variables at all.
 
-DSH does not read the operating system's proxy settings. Export the variables, or use TUN mode.
+DSH reads the operating system's proxy settings in Automatic and System proxy modes. Exporting the variables makes the route explicit for every tool, or use TUN mode.
 
 ## Choose what stays direct
 
@@ -68,7 +84,6 @@ Not every request DSH makes goes through the proxy:
 - **Anything on this machine.** Loopback is always direct: `localhost`, the whole `127.0.0.0/8` range, `::1`, and `0.0.0.0`. A proxy cannot usefully reach a service that only listens locally.
 - **Code the model writes.** Node PTC runtime processes receive no proxy settings, so model-authored scripts cannot read a proxy URL that may carry a password. Direct requests must configure any required proxy themselves and remain subject to the execution sandbox.
 - **Usage telemetry.** The OTLP exporter uses Node's own HTTP client rather than the one a proxy configures, so telemetry connects directly and simply fails where direct egress is blocked. Nothing you do in DSH depends on it. On Desktop and Web, set `DSH_TELEMETRY_DISABLED=1` or `DSH_TELEMETRY_MODE=DISABLED` before launch to stop both Session uploads and product analytics. An unset or empty `DSH_TELEMETRY_MODE` defaults to `FEEDBACK,PRODUCT`. Use `FEEDBACK` (formerly `FEEDBACK_ONLY`, still accepted) for Session uploads on explicit feedback alone or `PRODUCT` for product events alone.
-- **`web_fetch` to a literal private address.** A URL naming an address like `http://10.0.0.5/` is refused rather than handed to the proxy, the same refusal it gets with no proxy configured.
 
 ## Check that it worked
 
@@ -78,7 +93,7 @@ Ask the agent to fetch a page and watch your proxy application's connection log:
 dsh --profile headless "fetch https://example.com and tell me the page title"
 ```
 
-If the request does not appear there, confirm the variables survive into DSH's own environment:
+If the request does not appear there, confirm the variables survive into DSH's own environment. Automatic and System proxy modes also follow the system proxy shown on the Network page:
 
 ```sh
 env | grep -i proxy

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Proxy réseau",
+    "description": "Applique le mode de routage sortant sélectionné dans les paramètres, y compris le proxy du système d'exploitation et une indication TUN."
+  }
+}

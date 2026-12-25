@@ -53,6 +53,9 @@ export const PROXY_ENV_NAMES: readonly string[] = [
   'ALL_PROXY',
 ]
 
+/** Where the proxy URLs in one policy came from. */
+export type ProxyPolicySource = 'env' | 'system' | 'manual' | 'direct' | 'none'
+
 /** Proxy URL schemes this package routes through. Everything else is reported, never silently dropped. */
 const SUPPORTED_PROTOCOLS = new Set(['http:', 'https:'])
 
@@ -71,8 +74,12 @@ export interface ProxyPolicy {
   readonly httpsProxy?: string
   /** The bypass list, already merged with {@link LOOPBACK_NO_PROXY}. Empty when nothing is bypassed. */
   readonly noProxy: string
-  /** Which layer supplied the winning proxy URL; `env` when either field came from the environment. */
-  readonly source: 'env' | 'none'
+  /**
+   * Which layer supplied the winning proxy URL: the launch environment, the operating
+   * system's proxy settings, a user-supplied URL, or an explicit direct connection.
+   * `none` is the unmanaged default, which keeps the inherited environment for children.
+   */
+  readonly source: ProxyPolicySource
 }
 
 /** A policy that proxies nothing. Callers that have not installed a policy resolve URLs against this. */
@@ -183,6 +190,21 @@ export function isSupportedProxyUrl(value: string): boolean {
 }
 
 /**
+ * Render a proxy URL for a status response without its credentials. A URL without
+ * user information is returned verbatim so its spelling stays familiar.
+ *
+ * @param value - a proxy URL that may carry user information.
+ * @returns the URL with its user information replaced, or the input when it cannot be parsed.
+ */
+export function redactProxyUrl(value: string): string {
+  const parsed = URL.parse(value)
+  if (parsed === null || (parsed.username === '' && parsed.password === '')) return value
+  parsed.username = '***'
+  parsed.password = ''
+  return parsed.href
+}
+
+/**
  * Resolve one scheme's proxy from its own slot, then the fallbacks — but only when the scheme's own
  * slot was empty. A rejected slot keeps that scheme direct, so the diagnostic and the route agree.
  *
@@ -197,17 +219,33 @@ function resolveScheme(own: ProxyCandidate, ...fallbacks: (string | undefined)[]
 }
 
 /**
- * Merge {@link LOOPBACK_NO_PROXY} into a bypass list, preserving the caller's entries and order.
+ * Merge bypass lists and {@link LOOPBACK_NO_PROXY}, preserving first-seen order.
  * A list of `*` already bypasses everything and is returned unchanged.
  *
- * @param noProxy - the bypass list as the environment supplied it.
+ * @param lists - bypass lists to concatenate before adding loopback entries.
  * @returns the effective bypass list.
  */
-function withLoopback(noProxy: string | undefined): string {
-  const entries = (noProxy ?? '').split(/[,\s]+/).map(entry => entry.trim()).filter(entry => entry !== '')
-  if (entries.includes('*')) return '*'
-  const present = new Set(entries.map(entry => entry.toLowerCase()))
-  return [...entries, ...LOOPBACK_NO_PROXY.filter(entry => !present.has(entry))].join(',')
+export function mergeNoProxy(...lists: readonly (string | undefined)[]): string {
+  const entries: string[] = []
+  const present = new Set<string>()
+  for (const list of lists) {
+    for (const raw of (list ?? '').split(/[,\s]+/)) {
+      const entry = raw.trim()
+      if (entry === '') continue
+      if (entry === '*') return '*'
+      const key = entry.toLowerCase()
+      if (present.has(key)) continue
+      present.add(key)
+      entries.push(entry)
+    }
+  }
+  for (const entry of LOOPBACK_NO_PROXY) {
+    const key = entry.toLowerCase()
+    if (present.has(key)) continue
+    present.add(key)
+    entries.push(entry)
+  }
+  return entries.join(',')
 }
 
 /**
@@ -318,8 +356,55 @@ export function resolveProxyPolicy(env: EnvLookup): ProxyResolution {
     policy: {
       ...httpProxy === undefined ? {} : { httpProxy },
       ...httpsProxy === undefined ? {} : { httpsProxy },
-      noProxy: withLoopback(readEnv(env, 'no_proxy')?.value),
+      noProxy: mergeNoProxy(readEnv(env, 'no_proxy')?.value),
       source: 'env',
+    },
+    diagnostics,
+  }
+}
+
+/** System or user-supplied proxy URLs to validate into one policy. */
+export interface ProxySettingInput {
+  /** Proxy for `http:` origins, absent for a direct connection. */
+  readonly httpProxy?: string | undefined
+  /** Proxy for `https:` origins; absent falls back to the HTTP proxy. */
+  readonly httpsProxy?: string | undefined
+  /** Additional bypass entries, merged with {@link LOOPBACK_NO_PROXY}. */
+  readonly noProxy?: string | undefined
+  /** Operator-facing name used in a rejection diagnostic; must carry no credential. */
+  readonly origin: string
+  /** Which settings layer supplied these URLs. */
+  readonly source: Exclude<ProxyPolicySource, 'env' | 'none'>
+}
+
+/**
+ * Resolve one policy from proxy URLs a caller obtained outside the environment —
+ * operating-system settings or a user-supplied value.
+ *
+ * A rejected URL leaves its scheme direct instead of falling through to another scheme's
+ * proxy, matching {@link resolveProxyPolicy}. Empty and blank values count as absent.
+ *
+ * @param input - the candidate URLs, bypass list, origin label, and policy source.
+ * @returns the policy to install plus every rejected candidate.
+ */
+export function resolveProxySetting(input: ProxySettingInput): ProxyResolution {
+  const diagnostics: ProxyDiagnostic[] = []
+  const candidate = (value: string | undefined): { value: string; name: string } | undefined => {
+    const trimmed = value?.trim()
+    return trimmed === undefined || trimmed === '' ? undefined : { value: trimmed, name: input.origin }
+  }
+  const http = acceptProxyUrl(candidate(input.httpProxy), diagnostics)
+  const https = acceptProxyUrl(candidate(input.httpsProxy), diagnostics)
+  const httpProxy = http.kind === 'accepted' ? http.value : undefined
+  let httpsProxy: string | undefined
+  if (https.kind === 'accepted') httpsProxy = https.value
+  else if (https.kind === 'absent') httpsProxy = httpProxy
+  return {
+    policy: {
+      ...httpProxy === undefined ? {} : { httpProxy },
+      ...httpsProxy === undefined ? {} : { httpsProxy },
+      noProxy: mergeNoProxy(input.noProxy),
+      source: input.source,
     },
     diagnostics,
   }

@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-24-network-settings-routing.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-24-network-settings-routing.md
+/agent-note-network-settings-choose-the-outbound-route:
+  en: 4565fdd12e18f878
+  zh: a8e576ae79eeaeca
+/agent-note-network-settings-choose-the-outbound-route/problem:
+  en: ddcbc005dfa6c62a
+  zh: d6998194928d81f8
+/agent-note-network-settings-choose-the-outbound-route/decision:
+  en: fe0b2c58261a22e5
+  zh: 283c88bd7aaf81a9
+/agent-note-network-settings-choose-the-outbound-route/alternatives-considered:
+  en: e1fc8564eabd47b9
+  zh: 9f673eab92345046
+/agent-note-network-settings-choose-the-outbound-route/consequences:
+  en: 4793e0c79e42e1d5
+  zh: d9f94f8f78436557

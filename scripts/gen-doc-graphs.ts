@@ -262,6 +262,13 @@ const SERVICE_ROLES: ServiceRole[] = [
     note: 'Fetches and validates the index sources the user configures; installation goes through the plugin manager.',
   },
   {
+    key: 'networkProxy',
+    pkg: 'network-proxy',
+    title: 'Outbound routing policy',
+    mode: 'core',
+    note: 'Resolves the selected outbound mode against the launch environment and the operating system, installs the policy process-wide, and publishes a display-only TUN default-route hint.',
+  },
+  {
     key: 'profileContext',
     pkg: 'app-boot',
     title: 'Launcher-owned profile data',

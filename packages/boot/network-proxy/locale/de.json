@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Netzwerkproxy",
+    "description": "Wendet den in den Einstellungen gewählten ausgehenden Routingmodus an, einschließlich des Systemproxys und eines TUN-Hinweises."
+  }
+}

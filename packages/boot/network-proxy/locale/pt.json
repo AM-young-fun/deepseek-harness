@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Proxy de rede",
+    "description": "Aplica o modo de roteamento de saída selecionado nas configurações, incluindo o proxy do sistema operacional e uma dica de TUN."
+  }
+}

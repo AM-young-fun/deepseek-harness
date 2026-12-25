@@ -3767,6 +3767,32 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-message-feedback -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-network-proxy -->
+<a id="deepseek-aidsh-network-proxy"></a>
+
+## `@deepseek-ai/dsh-network-proxy`
+
+- `refs`: `Volatile` (`@deepseek-ai/cordis`)
+- `source`: [`packages/boot/network-proxy/src/index.ts`](../packages/boot/network-proxy/src/index.ts)
+
+```ts config-catalog
+/** Configuration of {@link NetworkProxy}; every field applies without a restart. */
+export interface Config {
+  /** Which source selects the outbound proxy. */
+  mode: Volatile<NetworkMode>
+  /** Proxy URL used by `manual` mode. */
+  proxyUrl: Volatile<string>
+  /** Additional bypass entries merged into every resolved policy. */
+  noProxy: Volatile<string>
+  /** How often Automatic or System mode re-reads the operating system, in milliseconds; zero disables polling. */
+  detectIntervalMs: Volatile<number>
+}
+
+/** Routing preference the user selected. */
+export type NetworkMode = 'auto' | 'system' | 'environment' | 'manual' | 'direct'
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-network-proxy -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-notion -->
 <a id="deepseek-aidsh-notion"></a>
 
@@ -6731,6 +6757,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 | `@deepseek-ai/dsh-client-ui-settings` | — | [`packages/client/ui-settings/src/index.ts`](../packages/client/ui-settings/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings-agent-loop` | — | [`packages/client/ui-settings-agent-loop/src/index.ts`](../packages/client/ui-settings-agent-loop/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings-general` | — | [`packages/client/ui-settings-general/src/index.ts`](../packages/client/ui-settings-general/src/index.ts) |
+| `@deepseek-ai/dsh-client-ui-settings-network` | — | [`packages/client/ui-settings-network/src/index.ts`](../packages/client/ui-settings-network/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings-session-log` | — | [`packages/client/ui-settings-session-log/src/index.ts`](../packages/client/ui-settings-session-log/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings-shell` | — | [`packages/client/ui-settings-shell/src/index.ts`](../packages/client/ui-settings-shell/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings-subagent` | — | [`packages/client/ui-settings-subagent/src/index.ts`](../packages/client/ui-settings-subagent/src/index.ts) |

@@ -1,0 +1,37 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/boot/network-proxy/README.md
+/:
+  en: d788c44afa82c90f
+  zh: c0b532255c6a810d
+/deepseek-ai-dsh-network-proxy:
+  en: ac756f3792aaf324
+  zh: 3ff071b9939c8071
+/deepseek-ai-dsh-network-proxy/summary:
+  en: 1f2623f3184dde76
+  zh: cc08dcbb2a98dc1e
+/deepseek-ai-dsh-network-proxy/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 09388d293f9be9cb
+/deepseek-ai-dsh-network-proxy/use-this-package:
+  en: 6082c327f160e643
+  zh: 5a1f300bad176ec7
+/deepseek-ai-dsh-network-proxy/understand-the-implementation:
+  en: a9efd6effbfb2228
+  zh: dd7d1a8fd04cf3d3
+/deepseek-ai-dsh-network-proxy/further-exploration:
+  en: 8d423a12a3454e4a
+  zh: 424ecd280700d8f7
+/deepseek-ai-dsh-network-proxy/model-experience:
+  en: 7481a83816351706
+  zh: 6e3cea68e63ef34c
+/deepseek-ai-dsh-network-proxy/model-experience/kv-cache-effect:
+  en: ca75c51c89c2c9b0
+  zh: f57cc48a1b5cbfa9
+/deepseek-ai-dsh-network-proxy/known-limitations-and-deferred-work:
+  en: 08d01125165dee76
+  zh: f6dea91750f1c13e
+/deepseek-ai-dsh-network-proxy/known-limitations-and-deferred-work/dev-note:
+  en: aaea7633b77d1564
+  zh: ed99a83cb8365760

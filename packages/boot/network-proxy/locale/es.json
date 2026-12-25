@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Proxy de red",
+    "description": "Aplica el modo de enrutamiento saliente seleccionado en Configuración, incluido el proxy del sistema operativo y una indicación de TUN."
+  }
+}

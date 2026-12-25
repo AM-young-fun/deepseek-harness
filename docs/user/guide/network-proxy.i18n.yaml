@@ -3,14 +3,17 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/user/guide/network-proxy.md
 /run-dsh-behind-a-network-proxy:
-  en: 7659888fbb3e2e0d
-  zh: 96c019583f5bf7ab
+  en: 9c88595bdf60dc72
+  zh: c00b755bae9c0ade
+/run-dsh-behind-a-network-proxy/choose-in-settings:
+  en: 3423adfc4350f9c9
+  zh: 6244570366a3a126
 /run-dsh-behind-a-network-proxy/export-the-variables:
   en: 6c92d33cc57ced2a
   zh: 653b6ffeb4d102b0
 /run-dsh-behind-a-network-proxy/why-your-browser-is-proxied-but-your-terminal-is-not:
-  en: d565b202923482a1
-  zh: 7eb5a36a3d7504d7
+  en: 6ea78557cad36795
+  zh: 1c65fc129b0f5008
 /run-dsh-behind-a-network-proxy/choose-what-stays-direct:
   en: 307f5b01e6e09661
   zh: 39eccb0287afc128
@@ -18,8 +21,8 @@
   en: a2d2a969d1a76624
   zh: 83b06f86d6002275
 /run-dsh-behind-a-network-proxy/what-stays-direct:
-  en: dbd6a75e33d7fea1
-  zh: 34cb96dde642590b
+  en: 64eaf7de70a6cbc1
+  zh: 10c2dfe35ba9aee2
 /run-dsh-behind-a-network-proxy/check-that-it-worked:
-  en: d7455972489f79a8
-  zh: 1e7295e10a211769
+  en: 2a3e187fd725095a
+  zh: 0eeb6d852ae35a33

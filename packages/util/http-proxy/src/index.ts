@@ -9,8 +9,21 @@ export {
   clearedProxyEnv,
   createRouteDispatcher,
   installProxyFromEnvironment,
+  installProxyPolicy,
   proxyEnvironmentForChild,
   proxyRouteFor,
   type DispatcherOptions,
   type ProxyRoute,
 } from './install.ts'
+
+export {
+  mergeNoProxy,
+  redactProxyUrl,
+  resolveProxyPolicy,
+  resolveProxySetting,
+  type EnvLookup,
+  type ProxyPolicy,
+  type ProxyPolicySource,
+  type ProxyResolution,
+  type ProxySettingInput,
+} from './policy.ts'

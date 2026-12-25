@@ -395,6 +395,28 @@ async reconcileProfile(requiredIds: readonly string[] = []): Promise<ProfileReco
 
 Source: [`packages/boot/hmr/src/index.ts`](../../packages/boot/hmr/src/index.ts)
 
+<a id="ctxnetworkproxy--networkproxy"></a>
+
+### `ctx.networkProxy` — `NetworkProxy`
+
+Outbound routing service and Remote namespace for the Network settings page.
+
+```ts cordis-catalog
+/**
+ * Current routing state for the Network page, without running a detection.
+ * @returns the effective policy, detected surroundings, and issues.
+ */
+@Remote status(): NetworkStatus
+
+/**
+ * Re-read the operating system and apply a policy change when the answer differs.
+ * @returns the status after detection and any install complete.
+ */
+@Remote async refresh(): Promise<NetworkStatus>
+```
+
+Source: [`packages/boot/network-proxy/src/index.ts`](../../packages/boot/network-proxy/src/index.ts)
+
 <a id="ctxpluginmanager--pluginmanager"></a>
 
 ### `ctx.pluginManager` — `PluginManager`
@@ -743,6 +765,27 @@ Module replacements have finished loading.
 ```
 
 Source: [`packages/boot/hmr/src/index.ts`](../../packages/boot/hmr/src/index.ts)
+
+<a id="network-proxy-events"></a>
+
+### `network-proxy/*` events
+
+<a id="network-proxychanged--emit"></a>
+
+#### `network-proxy/changed` — emit
+
+The effective outbound routing policy or the detected surroundings changed. Clients re-read the Network status; the payload is absent.
+
+```ts cordis-catalog
+/**
+ * The effective outbound routing policy or the detected surroundings changed.
+ * Clients re-read the Network status; the payload is absent.
+ * @mode emit
+ */
+'network-proxy/changed'(): void
+```
+
+Source: [`packages/boot/network-proxy/src/types.ts`](../../packages/boot/network-proxy/src/types.ts)
 
 <a id="plugin-manager-events"></a>
 

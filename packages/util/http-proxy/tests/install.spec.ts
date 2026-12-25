@@ -6,6 +6,8 @@ import { getGlobalDispatcher } from 'undici'
 import {
   clearedProxyEnv,
   installProxyFromEnvironment,
+  installProxyPolicy,
+  mergeNoProxy,
   proxyEnvironmentForChild,
   proxyRouteFor,
 } from '../src/index.ts'
@@ -385,6 +387,74 @@ describe('installing over an existing installation', () => {
     } finally {
       await outer.dispose()
     }
+  })
+})
+
+describe('installProxyPolicy', () => {
+  it('installs a policy resolved outside the environment and routes with it', async () => {
+    await withCleanProxyEnv(async () => {
+      const dispose = await installProxyPolicy({
+        httpProxy: proxyUrl,
+        httpsProxy: proxyUrl,
+        noProxy: mergeNoProxy(),
+        source: 'system',
+      })
+      try {
+        await expect((await fetch(proxyTarget)).text()).resolves.toBe('VIA-PROXY')
+        const child = proxyEnvironmentForChild()
+        expect(child.HTTP_PROXY).toBe(proxyUrl)
+        expect(child.http_proxy).toBe(proxyUrl)
+        expect(child.NODE_USE_ENV_PROXY).toBe('1')
+      } finally {
+        await dispose()
+      }
+    })
+  })
+
+  it('gives a child the explicit policy over the proxy the user exported', async () => {
+    await withCleanProxyEnv(async () => {
+      process.env.HTTP_PROXY = proxyUrl
+      const outer = await install(env({ HTTP_PROXY: proxyUrl }))
+      try {
+        const disposeInner = await installProxyPolicy({
+          httpProxy: nestedUrl,
+          httpsProxy: nestedUrl,
+          noProxy: mergeNoProxy(),
+          source: 'manual',
+        })
+        try {
+          expect(proxyEnvironmentForChild().HTTP_PROXY).toBe(nestedUrl)
+        } finally {
+          await disposeInner()
+        }
+      } finally {
+        await outer.dispose()
+      }
+    })
+  })
+
+  it('clears a user proxy from the process and children under an explicit direct policy', async () => {
+    await withCleanProxyEnv(async () => {
+      process.env.HTTP_PROXY = proxyUrl
+      const outer = await install(env({ HTTP_PROXY: proxyUrl }))
+      try {
+        const disposeDirect = await installProxyPolicy({ noProxy: mergeNoProxy(), source: 'direct' })
+        try {
+          expect(process.env.HTTP_PROXY).toBeUndefined()
+          expect(process.env.http_proxy).toBeUndefined()
+          const child = proxyEnvironmentForChild()
+          expect(child.HTTP_PROXY).toBeUndefined()
+          expect(child.http_proxy).toBeUndefined()
+          expect(child.NODE_USE_ENV_PROXY).toBeUndefined()
+        } finally {
+          await disposeDirect()
+        }
+        // Disposing restores the user's exported proxy, which the outer policy owns again.
+        expect(proxyEnvironmentForChild().HTTP_PROXY).toBe(proxyUrl)
+      } finally {
+        await outer.dispose()
+      }
+    })
   })
 })
 

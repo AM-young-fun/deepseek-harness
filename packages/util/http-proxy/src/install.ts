@@ -102,6 +102,12 @@ function applyPolicyEnv(policy: ProxyPolicy): () => void {
     const value = policy[field as keyof typeof POLICY_ENV_NAMES]
     for (const name of names) published[name] = value
   }
+  if (policy.source !== 'env') {
+    // An explicit policy answered which proxy each scheme uses; `ALL_PROXY` would otherwise
+    // still reach tools that prefer it over the scheme-specific variable.
+    published.all_proxy = undefined
+    published.ALL_PROXY = undefined
+  }
   const restore = writeProxyEnv(published)
   return () => {
     restore()
@@ -116,9 +122,7 @@ function applyPolicyEnv(policy: ProxyPolicy): () => void {
  */
 function snapshotProxyEnv(): Record<string, string | undefined> {
   const snapshot: Record<string, string | undefined> = {}
-  for (const names of Object.values(POLICY_ENV_NAMES)) {
-    for (const name of names) snapshot[name] = process.env[name]
-  }
+  for (const name of PROXY_ENV_NAMES) snapshot[name] = process.env[name]
   return snapshot
 }
 
@@ -133,8 +137,7 @@ function writeProxyEnv(values: Readonly<Record<string, string | undefined>>): ()
   // so reading the uppercase spelling after writing the lowercase one would read back the value just
   // written and restore the policy instead of the user's environment.
   const previous = snapshotProxyEnv()
-  for (const name of Object.keys(previous)) {
-    const value = values[name]
+  for (const [name, value] of Object.entries(values)) {
     if (value === undefined) Reflect.deleteProperty(process.env, name)
     else process.env[name] = value
   }
@@ -185,7 +188,9 @@ async function createPolicyDispatcher(policy: ProxyPolicy, options: DispatcherOp
  *
  * Installing replaces undici's global dispatcher, which is what Node's built-in `fetch` resolves, so
  * every caller that issues a plain `fetch()` is covered without knowing this package exists. A policy
- * that proxies nothing installs a direct dispatcher and leaves the environment untouched.
+ * whose source is `none` and proxies nothing installs nothing; every other policy — including an
+ * explicit direct one — publishes its routing to the environment and installs a dispatcher that
+ * routes by it.
  *
  * A worker thread has its own dispatcher. A worker that needs the policy must receive and
  * install it explicitly. Keep proxy URLs with credentials out of model-authored programs.
@@ -228,6 +233,8 @@ async function installGlobalProxy(policy: ProxyPolicy, options: DispatcherOption
       await direct.close()
     }
   }
+  // An explicit direct policy still owns the environment: clearing the proxy names stops a child
+  // from inheriting a route this process deliberately abandoned.
   const restoreEnv = applyPolicyEnv(policy)
   const { getGlobalDispatcher, setGlobalDispatcher } = await import('undici')
   const previousDispatcher = getGlobalDispatcher()
@@ -284,7 +291,23 @@ async function installGlobalProxy(policy: ProxyPolicy, options: DispatcherOption
 export function proxyEnvironmentForChild(): Readonly<Record<string, string | undefined>> {
   const policy = active
   const inherited = inheritedProxyEnv
-  if (policy === undefined || policy.source === 'none' || inherited === undefined) return {}
+  if (policy === undefined || policy.source === 'none') return {}
+  if (policy.source !== 'env') {
+    // A policy from the operating system or from settings is the process's routing answer; children
+    // receive that answer rather than a launch environment the user may also have set. A direct
+    // policy clears the names and withholds the flag, so a child starts direct too.
+    const explicit: Record<string, string | undefined> = {}
+    for (const [field, names] of Object.entries(POLICY_ENV_NAMES)) {
+      const value = policy[field as keyof typeof POLICY_ENV_NAMES]
+      for (const name of names) explicit[name] = value
+    }
+    explicit.all_proxy = undefined
+    explicit.ALL_PROXY = undefined
+    const proxies = [policy.httpProxy, policy.httpsProxy].filter((value): value is string => value !== undefined)
+    explicit.NODE_USE_ENV_PROXY = proxies.length > 0 && proxies.every(isSupportedProxyUrl) ? '1' : undefined
+    return explicit
+  }
+  if (inherited === undefined) return {}
   const overlay: Record<string, string | undefined> = { NODE_USE_ENV_PROXY: '1' }
   for (const [field, names] of Object.entries(POLICY_ENV_NAMES)) {
     const resolved = policy[field as keyof typeof POLICY_ENV_NAMES]
@@ -323,6 +346,23 @@ export async function installProxyFromEnvironment(
 ): Promise<() => Promise<void>> {
   const { policy, diagnostics } = resolveProxyPolicy(env)
   for (const diagnostic of diagnostics) report(diagnostic.message)
+  return await installGlobalProxy(policy, options)
+}
+
+/**
+ * Install one already-resolved policy, replacing this process's current routing.
+ *
+ * Callers that resolve a policy from another source — the operating system's proxy settings or a
+ * settings page — own the values and the retry policy; this operation only applies one answer.
+ *
+ * @param policy - the resolved policy to install.
+ * @param options - optional dispatcher overrides; `allowH2` unset keeps undici's own default.
+ * @returns a disposer restoring the previous dispatcher, policy, and environment.
+ */
+export async function installProxyPolicy(
+  policy: ProxyPolicy,
+  options: DispatcherOptions = {},
+): Promise<() => Promise<void>> {
   return await installGlobalProxy(policy, options)
 }
 

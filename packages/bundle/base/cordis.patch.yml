@@ -122,6 +122,12 @@
       name: '@deepseek-ai/dsh-settings'
       disabled: !!js "!ctx.get('profileContext')"
 
+    # Outbound routing shared by every profile. Automatic follows the launch
+    # environment, then the operating system's proxy settings; TUN mode routes
+    # below the application and needs no proxy URL.
+    - id: network-proxy
+      name: '@deepseek-ai/dsh-network-proxy'
+
     # Credential sources: managed `$DSH_HOME/.credentials.yaml`, then inherited
     # environment, project `.env`, and user `.env` fallbacks.
     # Adapters resolve references per request; the Models page writes only the
